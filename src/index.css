@@ -1,0 +1,460 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+@theme {
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+
+  --color-base: #070b14;
+  --color-base-raised: #0a101d;
+  --color-surface: #0d1524;
+  --color-surface-2: #111b2d;
+  --color-surface-3: #162237;
+  --color-line: #1c2740;
+  --color-line-strong: #2b3a58;
+  --color-ink: #e9edf6;
+  --color-ink-soft: #c4ccdc;
+  --color-muted: #8694ad;
+  --color-faint: #5f6d87;
+  --color-violet: #918aff;
+  --color-violet-bright: #a79fff;
+  --color-violet-deep: #6f63ed;
+  --color-blue: #58a6ff;
+  --color-teal: #3fd0be;
+  --color-amber: #f2b75c;
+  --color-rose: #f4708b;
+  --color-green: #55d6a1;
+}
+
+:root {
+  color-scheme: dark;
+  font-synthesis-weight: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  border-color: var(--color-line);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-base);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(900px 480px at 18% -12%, rgba(112, 99, 237, 0.1), transparent 62%),
+    radial-gradient(760px 420px at 92% -18%, rgba(52, 115, 220, 0.07), transparent 64%);
+}
+
+::selection {
+  background: rgba(145, 138, 255, 0.28);
+  color: #fff;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  outline: none;
+}
+
+:is(button, a, [role="button"], input, select, textarea):focus-visible {
+  box-shadow: 0 0 0 2px var(--color-base), 0 0 0 4px rgba(145, 138, 255, 0.7);
+  border-radius: 8px;
+}
+
+/* ---------- primitives ---------- */
+
+.card {
+  border-radius: 14px;
+  border: 1px solid var(--color-line);
+  background: linear-gradient(180deg, rgba(19, 29, 48, 0.72) 0%, rgba(12, 20, 34, 0.9) 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.025) inset, 0 12px 32px -22px rgba(0, 0, 0, 0.9);
+}
+
+.card-flat {
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: rgba(15, 23, 39, 0.62);
+}
+
+.card-hover {
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+.card-hover:hover {
+  border-color: #2b3856;
+  background-color: rgba(20, 31, 51, 0.7);
+}
+
+.hairline {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-line) 12%, var(--color-line) 88%, transparent);
+}
+
+.eyebrow {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-faint);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-feature-settings: "zero", "ss01";
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.tip {
+  position: relative;
+}
+.tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%) translateY(2px);
+  background: #182238;
+  color: #dbe2f0;
+  border: 1px solid #2b3856;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease, transform 120ms ease;
+  z-index: 80;
+  box-shadow: 0 8px 22px -8px rgba(0, 0, 0, 0.8);
+}
+.tip:hover::after,
+.tip:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ---------- scrollbars ---------- */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a3650 transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #253149;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: #344363;
+  background-clip: content-box;
+}
+
+/* ---------- motion ---------- */
+
+@keyframes cp-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-up {
+  animation: cp-fade-up 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes cp-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+.shimmer {
+  position: relative;
+  overflow: hidden;
+  background: #131e32;
+}
+.shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+  animation: cp-shimmer 1.6s infinite;
+}
+
+@keyframes cp-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.86);
+  }
+}
+.pulse-dot {
+  animation: cp-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes cp-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-enter {
+  animation: cp-enter 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes cp-typing {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+.typing-dot {
+  animation: cp-typing 1.2s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---------- react flow ---------- */
+
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke: #35456a;
+  --xy-edge-stroke-selected: #918aff;
+}
+.react-flow__attribution {
+  display: none;
+}
+.react-flow__node {
+  cursor: pointer;
+}
+.react-flow__edge-text {
+  fill: #9aa8c0;
+  font-family: var(--font-sans);
+}
+.react-flow__edge-textbg {
+  fill: #0d1524;
+}
+.react-flow__handle {
+  opacity: 0;
+  pointer-events: none;
+}
+.react-flow__controls {
+  box-shadow: none;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0f1727;
+}
+.react-flow__controls-button {
+  background: #0f1727;
+  border-bottom: 1px solid var(--color-line);
+  color: #aab6cb;
+  width: 28px;
+  height: 28px;
+  fill: currentColor;
+}
+.react-flow__controls-button:hover {
+  background: #182135;
+}
+.react-flow__controls-button svg {
+  fill: currentColor;
+}
+.react-flow__minimap {
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0a1220;
+}
+.react-flow__minimap-mask {
+  fill: rgba(7, 11, 20, 0.68);
+}
+.react-flow__node.selected .cp-node {
+  border-color: rgba(145, 138, 255, 0.85);
+  box-shadow: 0 0 0 1px rgba(145, 138, 255, 0.4), 0 0 32px -8px rgba(112, 99, 237, 0.55);
+}
+.react-flow__edge.selected path {
+  stroke: #918aff;
+}
+.react-flow__edge-path {
+  transition: stroke 140ms ease;
+}
+.react-flow__edge:hover path {
+  stroke: #7e8db0;
+}
+
+/* ---------- graph spotlight ---------- */
+
+.react-flow__node {
+  transition: opacity 200ms ease, filter 200ms ease;
+}
+.react-flow__node.cp-dim {
+  opacity: 0.24;
+  filter: saturate(0.35);
+}
+.react-flow__edge {
+  transition: opacity 200ms ease;
+}
+.react-flow__edge.cp-dim {
+  opacity: 0.16;
+}
+.react-flow__edge.cp-edge-live .react-flow__edge-path {
+  stroke-dasharray: 7 5;
+  animation: cp-dash 0.7s linear infinite;
+}
+@keyframes cp-dash {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+/* ---------- evidence chain ---------- */
+
+.cp-trace-link {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(145, 138, 255, 0.15), rgba(145, 138, 255, 0.8));
+}
+.cp-trace-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, #d3cfff, transparent);
+  transform: translateX(-130%);
+  animation: cp-trace-flow 1.9s ease-in-out infinite;
+}
+@keyframes cp-trace-flow {
+  65%,
+  100% {
+    transform: translateX(280%);
+  }
+}
+
+/* ---------- staggered reveal ---------- */
+
+.stagger > * {
+  animation: cp-fade-up 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.stagger > *:nth-child(2) {
+  animation-delay: 45ms;
+}
+.stagger > *:nth-child(3) {
+  animation-delay: 90ms;
+}
+.stagger > *:nth-child(4) {
+  animation-delay: 135ms;
+}
+.stagger > *:nth-child(5) {
+  animation-delay: 180ms;
+}
+.stagger > *:nth-child(n + 6) {
+  animation-delay: 220ms;
+}
+
+/* ---------- legibility floor and display preferences ---------- */
+
+html:not([data-text-size="large"]) .text-\[6\.5px\] {
+  font-size: 9px;
+}
+html:not([data-text-size="large"]) :is(.text-\[7\.5px\], .text-\[8px\], .text-\[8\.5px\], .text-\[9px\], .text-\[9\.5px\]) {
+  font-size: 10px;
+}
+html[data-text-size="large"] :is(.text-\[6\.5px\], .text-\[7\.5px\], .text-\[8px\], .text-\[8\.5px\], .text-\[9px\], .text-\[9\.5px\]) {
+  font-size: 11.5px;
+}
+html[data-text-size="large"] :is(.text-\[10px\], .text-\[10\.5px\]) {
+  font-size: 12.5px;
+}
+html[data-text-size="large"] :is(.text-\[11px\], .text-\[11\.5px\]) {
+  font-size: 13.5px;
+}
+html[data-text-size="large"] :is(.text-\[12px\], .text-\[12\.5px\]) {
+  font-size: 14.5px;
+}
+html[data-text-size="large"] .text-\[13px\] {
+  font-size: 15px;
+}
+html[data-text-size="large"] body {
+  font-size: 15px;
+}
+
+html[data-contrast="high"] {
+  --color-muted: #b2bdd1;
+  --color-faint: #97a4ba;
+  --color-line: #2f3d59;
+  --color-line-strong: #4c5e85;
+  --color-ink-soft: #d8deea;
+}
+
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media print {
+  .react-flow__controls,
+  .react-flow__minimap {
+    display: none;
+  }
+}

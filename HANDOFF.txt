@@ -1,0 +1,298 @@
+CONTEXTPILLOT - PROJECT HANDOFF
+================================
+
+Written at the end of the build session, for whoever continues this project.
+Everything below describes the repository as it was left.
+
+
+1. WHAT THE PROJECT IS
+----------------------
+
+ContextPilot is an Atlassian Forge app for software teams. It connects Jira
+issues, Confluence pages, people, decisions and dependencies so a team can see
+why work is blocked and what to do next, with a source attached to every claim.
+
+It was built for the Codegeist 2026 hackathon (category: Apps for Software
+Teams). The tagline is "Understand the work. Connect the context. Move forward
+with confidence."
+
+The app is a complete, working interface with sample data, plus a live-data
+layer and a Forge backend that have NEVER been run against a real Atlassian
+site.
+
+
+2. HOW TO RUN IT
+----------------
+
+    npm install
+    npm run dev          local preview, opens on the sample workspace
+    npm run build        single-file bundle in dist/index.html
+    npx tsc --noEmit     type check (passes)
+    npx vitest run       38 tests (all pass)
+
+Stack: React 19, TypeScript, Vite 7, Tailwind CSS 4, @xyflow/react for the
+graph, and the Forge packages @forge/api, @forge/bridge, @forge/resolver and
+@forge/kvs.
+
+The build uses vite-plugin-singlefile, so the whole interface ends up in one
+file, dist/index.html (about 1.5 MB).
+
+
+3. LAYOUT
+---------
+
+manifest.yml
+    Forge manifest: a Jira global page, a Jira project page, a Confluence global
+    page, 5 functions, 4 "action" modules, 1 rovo:agent module and 16 scopes.
+    The app ID is still the all-zero placeholder.
+
+prompts/contextpilot-agent.md
+    System prompt for the Rovo agent.
+
+src/pages/
+    Overview, Projects, ProjectDetail, KnowledgeGraph, Investigations,
+    AskContextPilot, Risks, RovoAgent, Settings.
+
+src/components/
+    UI primitives (ui.tsx), shared pieces (shared.tsx), sidebar, top bar,
+    search dialog, source preview, welcome dialog and guided tour (Guidance.tsx),
+    the "why is this blocked?" chain (BlockerTrace.tsx), role quick-start strip
+    (PersonaStrip.tsx), and live loading/error states (LiveStatus.tsx).
+
+src/store/
+    AppStore.tsx: hash routes, data mode, live loading, investigations,
+    conversations, notifications, toasts, preferences.
+    UiStore.tsx: role lens, text size, contrast, reduced motion, tour state.
+
+src/lib/
+    Pure logic, no UI:
+      selectors.ts        read models and metrics
+      risks.ts            risk scoring
+      graph.ts            builds graph nodes and edges from workspace records
+      ask.ts              deterministic question answering engine
+      investigation.ts    investigation report builder
+      liveTypes.ts        shape of the live workspace payload
+      liveAdapter.ts      converts live records into the workspace model
+      liveClient.ts       calls the Forge backend
+      liveFixture.ts      sample API responses for offline live preview
+      forgeGuard.ts       see section 7
+      platform.ts, hooks.ts, format.ts
+
+src/data/demo.ts
+    The sample workspace (Northstar Labs): 5 projects, 24 issues, 8 people,
+    5 teams, 6 Confluence pages, 4 decisions, 5 goals, 7 dependencies, 6 risks.
+
+src/data/rovo.ts
+    The agent and action descriptions shown in the interface.
+
+src/backend/
+    index.ts               Forge resolvers
+    actions.ts             the four Rovo action handlers
+    intelligence.ts        builds a report from live evidence
+    lib/                   input validation, response normalizers, error types
+    services/              jira.ts, confluence.ts, teamworkGraph.ts, storage.ts,
+                           workspaceContext.ts
+
+tests/
+    adapters.test.ts, business-logic.test.ts, live-adapter.test.ts (38 tests).
+
+README.md
+    Setup, architecture, permissions, known limits.
+
+
+4. FEATURES
+-----------
+
+Overview
+    Metrics, portfolio health, a "why is this blocked?" chain that runs from a
+    blocked issue to its blocker, owner, knowledge and recommended action, plus
+    priority risks, recent decisions and activity.
+
+Projects
+    Search, filters, sorting, grid and list views, and a detail page with
+    issues, dependencies, Confluence pages and people.
+
+Knowledge graph
+    Pan, zoom, minimap, category filters, search, a detail panel, and
+    highlighting of a selected node's relationships.
+
+Investigations
+    Reports that separate observed evidence from labelled hypotheses, with
+    export to Markdown.
+
+Ask ContextPilot
+    A deterministic question answering engine over the loaded records. It
+    cites sources and says plainly when context is missing. No language model
+    is called.
+
+Risks
+    A transparent score (likelihood x impact x 4), filters and an exposure map.
+
+Rovo agent page
+    Prompt, conversation starters, the four actions, and a confirmation step
+    before any Jira write.
+
+Settings
+    Integration status, diagnostics, permissions and preferences.
+
+Onboarding and accessibility
+    Welcome dialog with a role picker, a 60-second guided tour, keyboard
+    shortcuts (Ctrl/Cmd+K for search; G then O, P, K or R to navigate; Esc to
+    close), and text size, high-contrast and reduced-motion settings.
+
+Visual style
+    Dark navy and slate base with violet and blue accents, Inter for text and
+    JetBrains Mono for identifiers. The user has said they like this interface.
+
+
+5. DATA MODES
+-------------
+
+Sample workspace
+    The default in a plain browser. Always labelled as sample data.
+
+Live
+    The default inside a real Forge install. The app calls the
+    getWorkspaceContext resolver, which reads the six most recently active
+    Jira projects (up to 50 issues each), related Confluence pages and
+    Teamwork Graph data as the signed-in user. liveAdapter.ts converts the
+    result into the same model the screens already use, so every page works on
+    live data.
+
+Simulation
+    Outside Atlassian: Settings > Setup & diagnostics > "Preview the live
+    screens". This runs the live code path on labelled sample API responses
+    (liveFixture.ts). It is stored in local storage under
+    "contextpilot:v1:live-sim".
+
+Rules used for live data
+    - An issue counts as blocked if its status name says so (blocked,
+      impediment, on hold, stalled, waiting) or if it has an inward "blocks"
+      issue link.
+    - Each blocked issue is linked to its blocker. If no cause is recorded,
+      the app says "Blocking cause not recorded" rather than guessing.
+    - A live risk score uses the Jira priority for impact, the time since the
+      last update for likelihood, and adds one when no cause is recorded.
+    - If a live investigation cannot reach the backend, the report is built
+      from the live records already loaded and marked "Needs review".
+
+Sample and live data never mix: conversations, investigations and
+notifications are tagged with their mode and filtered.
+
+
+6. THE FORGE BACKEND
+--------------------
+
+Resolvers (src/backend/index.ts)
+    getPreferences, savePreference          app preferences in Forge storage
+    getWorkspaceContext                     everything the screens need
+    investigateProject                      live investigation report
+    getIssueContext                         one issue plus related pages
+    lookupGraphRelationship                 Teamwork Graph lookup
+    getIntegrationHealth                    real connection checks
+    saveInvestigation, listInvestigations   stored reports in Forge storage
+
+Rovo actions (src/backend/actions.ts)
+    investigate-project        GET
+    get-issue-context          GET
+    lookup-graph-relationship  GET
+    propose-jira-update        UPDATE, adds a Jira comment only. Without
+                               confirmed=true it stages the change and writes
+                               nothing. It reports the real Jira response.
+
+All calls run as the signed-in user. Input is validated against allow-lists,
+and no query text is accepted from the browser.
+
+
+7. WHAT IS AND IS NOT VERIFIED
+------------------------------
+
+Verified
+    - Type check, build and all 38 tests pass.
+    - The built bundle was run in a simulated DOM (jsdom). Every page rendered
+      with no runtime errors, in sample mode and in simulated live mode.
+
+Not verified
+    - No browser could be launched in the build environment, so the visual
+      layout has never been looked at. Check it in a real browser.
+    - No Forge command has been run. The manifest has not been linted or
+      deployed, and no backend call has reached Jira, Confluence or
+      Teamwork Graph.
+
+Likely to need fixing on the first real run
+    - Jira and Confluence searches send a JSON body first and fall back to a
+      URL request if the site rejects it. Confirm both work.
+    - The Teamwork Graph field names in teamworkGraph.ts (jiraWorkItemHierarchy
+      and jiraWorkItemGoals) are best guesses against a preview API. Failures
+      appear as warnings and in Settings, so the real error text can be used to
+      correct them.
+    - An earlier persisted-query path needs four queries registered by an
+      administrator. Prefer the ready-made queries if they work.
+    - Some permission names in the manifest come from Atlassian's published
+      scope list but have not been checked by "forge lint".
+
+Two Teamwork Graph scope names were already corrected to
+read:graph:page:confluence and read:graph:space:confluence.
+
+
+8. OTHER THINGS TO KNOW
+-----------------------
+
+- src/lib/forgeGuard.ts is imported first in src/main.tsx. It must stay first.
+  It installs a harmless fallback when Atlassian has not provided its bridge,
+  which stops the Forge bridge package from throwing errors in the standalone
+  preview. Inside Atlassian the real bridge is used.
+
+- In live mode, decisions and teams are empty because they are not detected
+  from live data yet.
+
+- Risk status changes are stored in the browser only. Nothing is written to
+  Jira by the interface.
+
+- The single-file build needs "unsafe-inline" in the manifest's content
+  security policy. This may affect Marketplace eligibility.
+
+- Local storage keys are prefixed "contextpilot:v1:". Records are stored as
+  JSON.
+
+- Testing without a browser: extract the script from dist/index.html, append it
+  to the document body as a plain script with "import.meta.url" replaced, and
+  run it in jsdom with small stand-ins for matchMedia, ResizeObserver,
+  IntersectionObserver and scrollTo.
+
+
+9. HACKATHON STATUS
+-------------------
+
+Codegeist 2026 closes on 22 December 2026 at 12:00 pm Pacific Time.
+
+Still needed for a submission: an installation link (deploy to production, then
+enable sharing in the developer console), a demo video under five minutes,
+instructions for judges, and the Devpost form.
+
+There is no rovo:mcp module yet, which the Atlassian MCP bonus requires.
+
+
+10. OPEN THREAD WITH THE USER
+-----------------------------
+
+The user wants the focus kept on functionality and usability, with the
+submission handled later.
+
+Their latest message compared an "option A" that is production-ready with an
+"option B" whose interface they prefer. It is not clear which is which. The
+guess is that option B is this app. Ask the user to confirm before changing
+direction.
+
+
+11. SUGGESTED NEXT STEPS
+------------------------
+
+1. Have the user register the app and put the real app ID in manifest.yml,
+   then run "forge lint" and "forge deploy -e development".
+2. Install the app on a site with Jira and Confluence. Fix whatever the
+   Overview error message or the Settings integration checks report.
+3. Check the visual layout in a real browser, especially the graph nodes and
+   the risk tiles with large text turned on.
+4. Test the Rovo agent on a site that has Rovo, including that it asks before
+   writing to Jira.

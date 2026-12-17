@@ -1,0 +1,183 @@
+# ContextPilot — Atlassian Forge app manifest
+#
+# IMPORTANT: replace the placeholder app id below with the ID returned by
+# `forge create`, then deploy and install. See README.md for the exact sequence.
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs22.x
+
+modules:
+  jira:globalPage:
+    - key: contextpilot-global
+      title: ContextPilot
+      resourceKey: main
+      resolver:
+        function: resolver
+  jira:projectPage:
+    - key: contextpilot-project-context
+      title: ContextPilot context
+      resourceKey: main
+      resolver:
+        function: resolver
+  confluence:globalPage:
+    - key: contextpilot-confluence
+      title: ContextPilot
+      resourceKey: main
+      resolver:
+        function: resolver
+
+  function:
+    - key: resolver
+      handler: src/backend/index.handler
+    - key: investigateProjectAction
+      handler: src/backend/actions.investigateProject
+    - key: getIssueContextAction
+      handler: src/backend/actions.getIssueContext
+    - key: lookupGraphRelationshipAction
+      handler: src/backend/actions.lookupGraphRelationship
+    - key: proposeJiraUpdateAction
+      handler: src/backend/actions.proposeJiraUpdate
+
+  action:
+    - key: investigate-project
+      name: Investigate project
+      function: investigateProjectAction
+      actionVerb: GET
+      description: >-
+        Retrieves project work items and connected Confluence knowledge for the
+        invoking user, then returns an evidence-labelled investigation. It never
+        invents a root cause or substitutes demo records.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Uppercase Jira project key, for example ATLAS.
+        focus:
+          title: Focus
+          type: string
+          required: false
+          description: Optional delivery question or workstream to emphasize.
+    - key: get-issue-context
+      name: Get issue context
+      function: getIssueContextAction
+      actionVerb: GET
+      description: >-
+        Resolves one Jira issue as the current user and retrieves relevant
+        Confluence context. Returns a warning when a source is unavailable.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: Issue key such as ATLAS-412.
+    - key: lookup-graph-relationship
+      name: Look up graph relationship
+      function: lookupGraphRelationshipAction
+      actionVerb: GET
+      description: >-
+        Runs an allow-listed persisted Teamwork Graph query for an Atlassian
+        entity URL. Pagination is bounded and arbitrary Cypher is rejected.
+      inputs:
+        entityUrl:
+          title: Atlassian entity URL
+          type: string
+          required: true
+          description: An https://<site>.atlassian.net URL for a work item, page, team or goal.
+        relationship:
+          title: Relationship
+          type: string
+          required: true
+          description: >-
+            Allow-listed relationship: entityContext, jiraWorkItemGoals,
+            jiraWorkItemDevelopmentArtifacts, or atlassianTeamsBySpace.
+        first:
+          title: Page size
+          type: number
+          required: false
+          description: 1–25 results per page.
+    - key: propose-jira-update
+      name: Propose Jira update
+      function: proposeJiraUpdateAction
+      actionVerb: UPDATE
+      description: >-
+        Adds an approved comment to a Jira issue. Without confirmed=true it only
+        stages the proposal. It reports the real Jira status and never claims a
+        write succeeded without one.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: The issue the user approved for an update.
+        comment:
+          title: Comment
+          type: string
+          required: true
+          description: The exact comment the user approved.
+        confirmed:
+          title: Confirmed by user
+          type: boolean
+          required: true
+          description: Set true only after explicit confirmation in the conversation.
+        confirmationSummary:
+          title: Confirmation summary
+          type: string
+          required: true
+          description: The exact change the user approved, shown back to the user.
+
+  rovo:agent:
+    - key: contextpilot-intelligence
+      # The platform caps agent display names at 30 characters.
+      name: ContextPilot Intelligence
+      description: >-
+        Investigates project delivery, retrieves Jira and Confluence context,
+        explains Teamwork Graph relationships and recommends evidence-backed
+        next actions. Always cites sources and asks before writes.
+      prompt: resource:agentPrompt;contextpilot-agent.md
+      conversationStarters:
+        - Why is Atlas delayed, and what evidence supports that?
+        - Investigate Nimbus and identify ownership gaps
+        - Who owns the payment gateway dependency?
+        - Which Confluence pages explain the checkout implementation?
+        - What risks threaten the next release?
+        - Draft a Jira comment for ATLAS-412 — ask me before writing
+      actions:
+        - investigate-project
+        - get-issue-context
+        - lookup-graph-relationship
+        - propose-jira-update
+
+resources:
+  - key: main
+    path: dist
+  - key: agentPrompt
+    path: prompts/contextpilot-agent.md
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:confluence-content.all
+    - read:confluence-space.summary
+    - read:page:confluence
+    - read:space:confluence
+    - read:graph:issue:jira
+    - read:graph:issue-comment:jira
+    - read:graph:issue-status:jira
+    - read:graph:page:confluence
+    - read:graph:space:confluence
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:graph:goal:atlassian
+    - storage:app
+  content:
+    # The Vite production build is inlined into one Custom UI document.
+    # Forge requires these CSP allowances for inline CSS and script. They may
+    # affect Runs on Atlassian eligibility; review before Marketplace release.
+    styles:
+      - "unsafe-inline"
+    scripts:
+      - "unsafe-inline"

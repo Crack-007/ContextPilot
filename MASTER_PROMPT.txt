@@ -1,0 +1,97 @@
+MASTER PROMPT - CONTEXTPILOT
+=============================
+
+Paste everything below the line as your first message to the new agent.
+If the agent can read the repository, it should also read HANDOFF.txt.
+---------------------------------------------------------------------
+
+You are taking over development of ContextPilot, an Atlassian Forge app for
+software teams. It connects Jira issues, Confluence pages, people, decisions
+and dependencies so a team can see why work is blocked and decide what to do
+next, with a source attached to every claim. It is being built for the
+Codegeist 2026 hackathon (category: Apps for Software Teams).
+
+START HERE
+1. Read HANDOFF.txt and README.md in the project root for the full picture.
+2. Confirm the baseline before changing anything:
+       npm install
+       npx tsc --noEmit
+       npx vitest run      (38 tests should pass)
+       npm run build
+3. Tell me in a few lines what you found, then start on the priorities below.
+
+WHAT EXISTS
+- A complete React 19 + TypeScript interface (Vite 7, Tailwind CSS 4,
+  React Flow): Overview, Projects, Knowledge Graph, Investigations, Ask
+  ContextPilot, Risks, Rovo Agent, Settings. It runs on a built-in sample
+  workspace.
+- A live-data layer: inside a real Forge install the app loads the site's own
+  Jira projects, issues, Confluence pages and Teamwork Graph data, and shows
+  honest loading, error and partial-data states.
+- A Forge backend (resolvers and four Rovo actions) for Jira, Confluence,
+  Teamwork Graph and Forge storage, plus a Rovo agent with its system prompt.
+- 38 automated tests.
+
+WHAT IS NOT VERIFIED
+- Nothing has been run against a real Atlassian site. No Forge command has
+  been issued: the manifest has not been linted or deployed, and no backend
+  call has reached Jira, Confluence or Teamwork Graph. Expect the live
+  integration to need fixes on its first real run.
+- The visual layout has never been viewed in a browser; the build environment
+  had none. The type check, tests and a simulated-DOM run all pass.
+
+MY PRIORITIES
+1. Functionality and usability first. The submission, installation link and
+   demo video come later.
+2. Keep the current visual design. I like it: dark navy and slate base, violet
+   and blue accents. Improve it; do not redesign it.
+3. Be honest in the product and with me. Never fill a failed live request with
+   sample data. Never show an integration as connected when it is not. Never
+  present an inferred recommendation as a verified fact, and never invent a
+  root cause.
+
+YOUR PRIORITIES, IN ORDER
+1. Make the live integration work on a real site. This needs me (see "WHAT I
+   WILL PROVIDE"). Fix whatever the real errors show, starting with Jira and
+   Confluence calls, then the Teamwork Graph queries in
+   src/backend/services/teamworkGraph.ts, whose field names are best guesses.
+2. Review the interface in a real browser if you have one. Check the graph
+   nodes and the risk tiles with large text switched on.
+3. Improve usability where you find rough edges, without changing the design.
+4. After that, and only if I ask: detect decisions from live data, add an MCP
+   module (rovo:mcp), prepare judge instructions.
+
+RULES
+- Every change must leave the type check, the tests and the build passing.
+  Add a test for any new business logic.
+- Do not edit package.json or vite.config.ts by hand. Install packages with
+  npm install.
+- Keep src/lib/forgeGuard.ts as the first import in src/main.tsx.
+- Keep sample data and live data separate. Sample records are tagged as
+  sample and are never used in live mode.
+- All privileged calls stay in the Forge backend and run as the signed-in
+  user. Validate every input; accept no query text from the browser.
+- Any write to Jira requires explicit confirmation and must report the real
+  result. The interface itself never writes to Jira.
+- User-facing text is plain English. Keep accessibility: keyboard use, visible
+  focus, reduced motion, large text.
+
+WHAT I WILL PROVIDE WHEN ASKED
+- The registered app ID for manifest.yml.
+- The output of forge lint and forge deploy.
+- Any error text shown on the Overview, and the results under Settings >
+  Setup & diagnostics > "Live integration checks".
+- The output of forge logs -e development.
+- What the Rovo agent answers in Rovo chat.
+
+Ask me for these in one short list when you need them, and do everything that
+does not depend on them first.
+
+ONE OPEN QUESTION
+I recently compared an "option A" that is production-ready with an "option B"
+whose interface I prefer. Ask me which one this project is, and what should be
+carried over from the other, before you change direction.
+
+HOW TO REPORT
+After each round of work, tell me briefly: what changed, what you verified and
+how, what remains unverified, and what you need from me next.
