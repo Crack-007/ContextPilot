@@ -1,5 +1,5 @@
 import api, { route } from "@forge/api";
-import { errorFromStatus, IntegrationError } from "../lib/errors";
+import { errorFromStatus, isNeedsAuthenticationError, IntegrationError } from "../lib/errors";
 import { adfToText, normalizeJiraIssue, type NormalizedIssue } from "../lib/normalizers";
 import type { LiveProject } from "../../lib/liveTypes";
 import { sanitizeSearchTerm, validateIssueKey, validateProjectKey } from "../lib/validation";
@@ -165,6 +165,7 @@ export async function probeJira(): Promise<{ ok: boolean; detail: string }> {
     }
     return { ok: true, detail: "Current-user Jira access is available." };
   } catch (error) {
+    if (isNeedsAuthenticationError(error)) throw error;
     console.error("[probeJira] threw:", error instanceof Error ? `${error.name}: ${error.message}` : error);
     return { ok: false, detail: error instanceof Error ? error.message : "Jira probe failed." };
   }

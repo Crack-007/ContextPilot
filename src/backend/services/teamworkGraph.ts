@@ -1,5 +1,5 @@
 import api from "@forge/api";
-import { IntegrationError } from "../lib/errors";
+import { IntegrationError, isNeedsAuthenticationError } from "../lib/errors";
 import {
   mergeGraphPages,
   normalizeCuratedConnection,
@@ -210,6 +210,7 @@ export async function testTeamworkGraphConnection(): Promise<{ ok: boolean; deta
     if (body.data?.echo !== "ContextPilot") return { ok: false, detail: "Unexpected echo response." };
     return { ok: true, detail: "Teamwork Graph echo query succeeded as the current user." };
   } catch (error) {
+    if (isNeedsAuthenticationError(error)) throw error;
     console.error(
       "[testTeamworkGraphConnection] threw:",
       error instanceof Error ? `${error.name}: ${error.message}` : error,

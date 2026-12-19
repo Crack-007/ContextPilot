@@ -84,6 +84,20 @@ export function errorFromStatus(
   });
 }
 
+/**
+ * Forge throws an error named NEEDS_AUTHENTICATION_ERR from asUser() calls
+ * when the invoking user hasn't granted that specific product's consent yet.
+ * The platform is meant to intercept this error and show its own native
+ * "Allow access" prompt in place of the app — but only if it propagates
+ * uncaught all the way out of the resolver. Catching it like any other
+ * integration failure (as every try/catch around an asUser() call in this
+ * codebase otherwise should) traps the user behind a permanent error message
+ * with no way to ever grant access.
+ */
+export function isNeedsAuthenticationError(error: unknown): boolean {
+  return Boolean(error && typeof error === "object" && (error as { name?: unknown }).name === "NEEDS_AUTHENTICATION_ERR");
+}
+
 export function publicError(error: unknown) {
   if (error instanceof IntegrationError) {
     return {

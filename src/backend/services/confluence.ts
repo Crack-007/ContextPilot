@@ -1,5 +1,5 @@
 import api, { route } from "@forge/api";
-import { errorFromStatus } from "../lib/errors";
+import { errorFromStatus, isNeedsAuthenticationError } from "../lib/errors";
 import { normalizeConfluencePage, type NormalizedPage } from "../lib/normalizers";
 import { sanitizeSearchTerm, validatePageId } from "../lib/validation";
 
@@ -59,6 +59,9 @@ export async function probeConfluence(): Promise<{ ok: boolean; detail: string }
     }
     return { ok: true, detail: "Current-user Confluence access is available." };
   } catch (error) {
+    // Let Forge's own "Allow access" prompt handle a missing per-product
+    // consent instead of reporting it as a permanent, unrecoverable failure.
+    if (isNeedsAuthenticationError(error)) throw error;
     // Logged because this detail string is the only diagnostic signal shown
     // in Settings > Setup & diagnostics; without this, forge logs shows
     // nothing at all for a failed probe, since the error never escapes here.

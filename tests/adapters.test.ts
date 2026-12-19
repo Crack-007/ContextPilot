@@ -20,7 +20,7 @@ import {
   normalizeTeamworkGraphResponse,
   mergeGraphPages,
 } from "../src/backend/lib/normalizers";
-import { errorFromStatus, IntegrationError, publicError } from "../src/backend/lib/errors";
+import { errorFromStatus, IntegrationError, isNeedsAuthenticationError, publicError } from "../src/backend/lib/errors";
 import { buildLiveInvestigation } from "../src/backend/intelligence";
 
 describe("Forge input validation", () => {
@@ -209,6 +209,15 @@ describe("Teamwork Graph normalization", () => {
     const publicShape = publicError(new IntegrationError({ integration: "jira", code: "FORBIDDEN", message: "No access" }));
     expect(publicShape.ok).toBe(false);
     expect(publicShape.error.code).toBe("FORBIDDEN");
+  });
+
+  it("recognizes Forge's own missing-consent error so it can be let through instead of swallowed", () => {
+    // Real shape confirmed from forge logs: `NEEDS_AUTHENTICATION_ERR: Authentication Required`.
+    expect(isNeedsAuthenticationError({ name: "NEEDS_AUTHENTICATION_ERR", message: "Authentication Required" })).toBe(true);
+    expect(isNeedsAuthenticationError(new IntegrationError({ integration: "confluence", code: "UNAUTHORIZED", message: "x" }))).toBe(false);
+    expect(isNeedsAuthenticationError(new Error("some other failure"))).toBe(false);
+    expect(isNeedsAuthenticationError(null)).toBe(false);
+    expect(isNeedsAuthenticationError("a plain string")).toBe(false);
   });
 });
 
