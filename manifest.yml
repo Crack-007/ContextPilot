@@ -1,9 +1,6 @@
 # ContextPilot — Atlassian Forge app manifest
-#
-# IMPORTANT: replace the placeholder app id below with the ID returned by
-# `forge create`, then deploy and install. See README.md for the exact sequence.
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/10ce2b8f-6bee-4243-bd14-7b7f8c19f9ec
   runtime:
     name: nodejs22.x
   # Required because the manifest declares a rovo:mcp module below. Helps users
