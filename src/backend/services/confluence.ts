@@ -53,9 +53,16 @@ export async function fetchConfluencePage(pageIdInput: string, siteUrl?: string)
 export async function probeConfluence(): Promise<{ ok: boolean; detail: string }> {
   try {
     const response = await api.asUser().requestConfluence(route`/wiki/rest/api/user/current`);
-    if (!response.ok) return { ok: false, detail: `Confluence returned HTTP ${response.status}.` };
+    if (!response.ok) {
+      console.error(`[probeConfluence] Confluence returned HTTP ${response.status}.`);
+      return { ok: false, detail: `Confluence returned HTTP ${response.status}.` };
+    }
     return { ok: true, detail: "Current-user Confluence access is available." };
   } catch (error) {
+    // Logged because this detail string is the only diagnostic signal shown
+    // in Settings > Setup & diagnostics; without this, forge logs shows
+    // nothing at all for a failed probe, since the error never escapes here.
+    console.error("[probeConfluence] threw:", error instanceof Error ? `${error.name}: ${error.message}` : error);
     return { ok: false, detail: error instanceof Error ? error.message : "Confluence probe failed." };
   }
 }

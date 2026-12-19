@@ -198,12 +198,22 @@ export async function requestCuratedQuery<T>(query: string, variables: Record<st
 export async function testTeamworkGraphConnection(): Promise<{ ok: boolean; detail: string }> {
   try {
     const response = await api.asUser().requestTeamworkGraph(`query contextpilot_echo { echo(myString: "ContextPilot") }`, {}, "contextpilot_echo");
-    if (!response.ok) return { ok: false, detail: `Teamwork Graph HTTP ${response.status}` };
+    if (!response.ok) {
+      console.error(`[testTeamworkGraphConnection] Teamwork Graph HTTP ${response.status}`);
+      return { ok: false, detail: `Teamwork Graph HTTP ${response.status}` };
+    }
     const body = (await response.json()) as { errors?: unknown[]; data?: { echo?: string } };
-    if (body.errors?.length) return { ok: false, detail: "Teamwork Graph returned errors for the echo query." };
+    if (body.errors?.length) {
+      console.error("[testTeamworkGraphConnection] echo query returned errors:", JSON.stringify(body.errors));
+      return { ok: false, detail: "Teamwork Graph returned errors for the echo query." };
+    }
     if (body.data?.echo !== "ContextPilot") return { ok: false, detail: "Unexpected echo response." };
     return { ok: true, detail: "Teamwork Graph echo query succeeded as the current user." };
   } catch (error) {
+    console.error(
+      "[testTeamworkGraphConnection] threw:",
+      error instanceof Error ? `${error.name}: ${error.message}` : error,
+    );
     return {
       ok: false,
       detail: error instanceof Error ? error.message : "Teamwork Graph is not available for this app.",

@@ -159,9 +159,13 @@ export async function addIssueComment(
 export async function probeJira(): Promise<{ ok: boolean; detail: string }> {
   try {
     const response = await api.asUser().requestJira(route`/rest/api/3/myself`);
-    if (!response.ok) return { ok: false, detail: `Jira returned HTTP ${response.status}.` };
+    if (!response.ok) {
+      console.error(`[probeJira] Jira returned HTTP ${response.status}.`);
+      return { ok: false, detail: `Jira returned HTTP ${response.status}.` };
+    }
     return { ok: true, detail: "Current-user Jira access is available." };
   } catch (error) {
+    console.error("[probeJira] threw:", error instanceof Error ? `${error.name}: ${error.message}` : error);
     return { ok: false, detail: error instanceof Error ? error.message : "Jira probe failed." };
   }
 }

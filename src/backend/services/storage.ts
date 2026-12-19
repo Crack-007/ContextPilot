@@ -67,8 +67,10 @@ export async function probeStorage(accountId: string): Promise<{ ok: boolean; de
     await kvs.set(key, { at: new Date().toISOString() });
     const result = await kvs.get<{ at?: string }>(key);
     await kvs.delete(key);
+    if (!result?.at) console.error("[probeStorage] write succeeded but read did not return the written value.");
     return result?.at ? { ok: true, detail: "Forge storage read/write succeeded." } : { ok: false, detail: "Forge storage read did not return the written value." };
   } catch (error) {
+    console.error("[probeStorage] threw:", error instanceof Error ? `${error.name}: ${error.message}` : error);
     return { ok: false, detail: error instanceof Error ? error.message : "Forge storage is unavailable." };
   }
 }
