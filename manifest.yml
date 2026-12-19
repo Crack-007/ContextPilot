@@ -17,38 +17,43 @@ modules:
   jira:globalPage:
     - key: contextpilot-global
       title: ContextPilot
-      resourceKey: main
+      resource: main
       resolver:
         function: resolver
   jira:projectPage:
     - key: contextpilot-project-context
       title: ContextPilot context
-      resourceKey: main
+      resource: main
       resolver:
         function: resolver
   confluence:globalPage:
     - key: contextpilot-confluence
       title: ContextPilot
-      resourceKey: main
+      route: contextpilot
+      resource: main
       resolver:
         function: resolver
 
+  # Handler paths are resolved relative to src/ by Forge's bundler — the
+  # src/ prefix must not be repeated here, or the bundler looks for the
+  # file at the wrong (doubled) path and deploy fails with
+  # "cannot find associated file".
   function:
     - key: resolver
-      handler: src/backend/index.handler
-    - key: investigateProjectAction
-      handler: src/backend/actions.investigateProject
+      handler: backend/index.handler
+    - key: investigateProjectFn
+      handler: backend/actions.investigateProject
     - key: getIssueContextAction
-      handler: src/backend/actions.getIssueContext
-    - key: lookupGraphRelationshipAction
-      handler: src/backend/actions.lookupGraphRelationship
+      handler: backend/actions.getIssueContext
+    - key: lookupGraphRelFn
+      handler: backend/actions.lookupGraphRelationship
     - key: proposeJiraUpdateAction
-      handler: src/backend/actions.proposeJiraUpdate
+      handler: backend/actions.proposeJiraUpdate
 
   action:
     - key: investigate-project
       name: Investigate project
-      function: investigateProjectAction
+      function: investigateProjectFn
       actionVerb: GET
       description: >-
         Retrieves project work items and connected Confluence knowledge for the
@@ -80,7 +85,7 @@ modules:
           description: Issue key such as ATLAS-412.
     - key: lookup-graph-relationship
       name: Look up graph relationship
-      function: lookupGraphRelationshipAction
+      function: lookupGraphRelFn
       actionVerb: GET
       description: >-
         Runs an allow-listed persisted Teamwork Graph query for an Atlassian
