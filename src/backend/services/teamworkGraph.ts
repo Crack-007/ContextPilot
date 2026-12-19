@@ -2,12 +2,14 @@ import api from "@forge/api";
 import { IntegrationError } from "../lib/errors";
 import {
   mergeGraphPages,
+  normalizeCuratedConnection,
   normalizeTeamworkGraphResponse,
   type NormalizedGraphEdge,
   type NormalizedGraphNode,
   type NormalizedGraphPage,
 } from "../lib/normalizers";
 import {
+  buildJiraWorkItemAri,
   clampPageSize,
   persistedQueryKey,
   validateAtlassianUrl,
@@ -86,15 +88,21 @@ const MAX_PAGES = 4;
 
 type TeamworkGraphResponse = Awaited<ReturnType<ReturnType<typeof api.asUser>["requestTeamworkGraph"]>>;
 
+/**
+ * The operation name passed here must match the `query <name>(...)` name
+ * embedded in `graphql` itself — Teamwork Graph resolves the operation by
+ * name, and a mismatch fails with "Unknown operation" even though the regex
+ * shape (`contextpilot_<operation>`) is satisfied. Callers must pass the
+ * exact name their query text declares.
+ */
 export async function requestTeamworkGraph(
   graphql: string,
   variables: Record<string, unknown>,
+  operationName: string = "contextpilot_entityContext",
 ): Promise<unknown> {
   let response: TeamworkGraphResponse;
   try {
-    response = await api
-      .asUser()
-      .requestTeamworkGraph(graphql, variables, "contextpilot_entityContext");
+    response = await api.asUser().requestTeamworkGraph(graphql, variables, operationName);
   } catch (error) {
     throw new IntegrationError({
       integration: "teamwork-graph",
@@ -175,7 +183,7 @@ export async function requestCuratedQuery<T>(query: string, variables: Record<st
       message: "Teamwork Graph operation names must follow the contextpilot_<operation> pattern.",
     });
   }
-  const payload = await requestTeamworkGraph(query, variables);
+  const payload = await requestTeamworkGraph(query, variables, operationName);
   const result = payload as { data?: T };
   if (!result.data) {
     throw new IntegrationError({
@@ -217,17 +225,17 @@ export interface IssueGraphResult {
  * administrator setup. Field names follow the published Preview schema; any
  * error is returned verbatim so it can be shown in Settings and corrected.
  */
-const ISSUE_CONTEXT_QUERIES: { name: string; graphql: string }[] = [
+const ISSUE_CONTEXT_QUERIES: { name: string; operationName: string; relationship: string; graphql: string }[] = [
   {
     name: "jiraWorkItemHierarchy",
+    operationName: "contextpilot_issueHierarchy",
+    relationship: "related work item",
     graphql: `query contextpilot_issueHierarchy($id: ID!, $first: Int) {
-  jiraWorkItemHierarchy(id: $id, first: $first) {
+  jiraWorkItemHierarchy(id: $id, first: $first, kinds: [BLOCKED_BY, BLOCKS, PARENT]) {
     edges {
       node {
         __typename
-        ... on JiraWorkItem { key summary webUrl }
-        ... on Goal { id name }
-        ... on ConfluencePage { id title webUrl }
+        ... on JiraWorkItem { id title status { name } }
       }
     }
     pageInfo { hasNextPage endCursor }
@@ -236,34 +244,58 @@ const ISSUE_CONTEXT_QUERIES: { name: string; graphql: string }[] = [
   },
   {
     name: "jiraWorkItemGoals",
+    operationName: "contextpilot_issueGoals",
+    relationship: "linked goal",
     graphql: `query contextpilot_issueGoals($id: ID!, $first: Int) {
   jiraWorkItemGoals(id: $id, first: $first) {
-    edges { node { __typename ... on Goal { id name } } }
+    edges { node { __typename ... on AtlassianGoal { id name } } }
     pageInfo { hasNextPage endCursor }
   }
 }`,
   },
 ];
 
-export async function fetchIssueContextGraph(issueId: string): Promise<IssueGraphResult> {
-  if (!/^\d{1,12}$/.test(issueId)) {
-    return { nodes: [], edges: [], query: null, errors: ["Invalid Jira issue id for Teamwork Graph."] };
+/**
+ * Curated Teamwork Graph queries for one Jira work item. Each query is
+ * isolated with Promise.allSettled and its results are merged, so one
+ * unavailable query (missing scope, schema change) never hides the others —
+ * it is reported in `errors` instead.
+ */
+export async function fetchIssueContextGraph(issueId: string, cloudId?: string): Promise<IssueGraphResult> {
+  const ari = buildJiraWorkItemAri(issueId, cloudId);
+  if (!ari) {
+    return {
+      nodes: [],
+      edges: [],
+      query: null,
+      errors: [
+        cloudId
+          ? "Invalid Jira issue id for Teamwork Graph."
+          : "Teamwork Graph needs the site's cloud ID, which was not available in this request.",
+      ],
+    };
   }
-  const ari = `ari:cloud:jira::issue/${issueId}`;
   const attempts = await Promise.allSettled(
     ISSUE_CONTEXT_QUERIES.map(async (candidate) => {
-      const payload = await requestTeamworkGraph(candidate.graphql, { id: ari, first: 25 });
-      const normalized = normalizeTeamworkGraphResponse(payload);
+      const payload = await requestTeamworkGraph(candidate.graphql, { id: ari, first: 25 }, candidate.operationName);
+      const normalized = normalizeCuratedConnection(payload, candidate.name, ari, candidate.relationship);
       return { ...normalized, query: candidate.name };
     }),
   );
   const errors: string[] = [];
+  const queriesUsed: string[] = [];
   let best: IssueGraphResult = { nodes: [], edges: [], query: null, errors: [] };
   attempts.forEach((attempt, index) => {
     if (attempt.status === "fulfilled") {
       const value = attempt.value;
-      if (!best.query && value.nodes.length > 0) {
-        best = { nodes: value.nodes, edges: value.edges, query: value.query ?? ISSUE_CONTEXT_QUERIES[index].name, errors: [] };
+      if (value.nodes.length > 0) {
+        queriesUsed.push(ISSUE_CONTEXT_QUERIES[index].name);
+        best = {
+          nodes: [...best.nodes, ...value.nodes],
+          edges: [...best.edges, ...value.edges],
+          query: queriesUsed.join(", "),
+          errors: [],
+        };
       }
       errors.push(...value.warnings.map((warning) => `${ISSUE_CONTEXT_QUERIES[index].name}: ${warning}`));
     } else {

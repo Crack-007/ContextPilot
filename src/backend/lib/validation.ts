@@ -90,6 +90,22 @@ export function persistedQueryKey(relationship: GraphRelationship): string {
   return key;
 }
 
+/**
+ * Builds a Jira work item ARI for the Teamwork Graph API.
+ *
+ * Jira resources are site-scoped, so the ARI must carry the site's cloud ID:
+ * `ari:cloud:jira:{cloudId}:issue/{issueId}`. Unlike identity resources (users,
+ * teams), Jira ARIs never use a double colon in place of the site segment —
+ * omitting the cloud ID produces a different, unresolvable resource reference,
+ * not a valid "any site" wildcard. Returns null when no cloud ID is available
+ * so callers can report a clear error instead of sending a malformed ARI.
+ */
+export function buildJiraWorkItemAri(issueId: unknown, cloudId: unknown): string | null {
+  if (typeof issueId !== "string" || !/^\d{1,19}$/.test(issueId)) return null;
+  if (typeof cloudId !== "string" || !cloudId.trim()) return null;
+  return `ari:cloud:jira:${cloudId.trim()}:issue/${issueId}`;
+}
+
 export function clampPageSize(value: unknown, fallback = 20): number {
   const size = typeof value === "number" ? value : Number(value ?? fallback);
   if (!Number.isFinite(size)) return fallback;

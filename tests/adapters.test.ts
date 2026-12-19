@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   InputError,
+  buildJiraWorkItemAri,
   clampPageSize,
   persistedQueryKey,
   sanitizeSearchTerm,
@@ -14,6 +15,7 @@ import {
 } from "../src/backend/lib/validation";
 import {
   normalizeConfluencePage,
+  normalizeCuratedConnection,
   normalizeJiraIssue,
   normalizeTeamworkGraphResponse,
   mergeGraphPages,
@@ -49,6 +51,16 @@ describe("Forge input validation", () => {
     expect(clampPageSize(0)).toBe(1);
     expect(clampPageSize(undefined, 12)).toBe(12);
     expect(sanitizeSearchTerm("  ATLAS-412\u0000 bad ")).toBe("ATLAS-412  bad");
+  });
+
+  it("builds a site-scoped Jira work item ARI for Teamwork Graph, never a double-colon placeholder", () => {
+    expect(buildJiraWorkItemAri("412", "a436116f-02ce-4520-8fbb-7301462a1674")).toBe(
+      "ari:cloud:jira:a436116f-02ce-4520-8fbb-7301462a1674:issue/412",
+    );
+    // No cloud ID available: report it clearly rather than send an unresolvable ARI.
+    expect(buildJiraWorkItemAri("412", undefined)).toBeNull();
+    expect(buildJiraWorkItemAri("412", "")).toBeNull();
+    expect(buildJiraWorkItemAri("not-numeric", "site-1")).toBeNull();
   });
 });
 
@@ -162,6 +174,31 @@ describe("Teamwork Graph normalization", () => {
     const normalized = normalizeTeamworkGraphResponse({ errors: [{ message: "User is not permitted to query this organization" }] });
     expect(normalized.nodes).toHaveLength(0);
     expect(normalized.warnings[0]).toMatch(/not permitted/);
+  });
+
+  it("normalizes a curated query's plain Relay connection, a different shape to customQuery/cypherQuery", () => {
+    const raw = {
+      data: {
+        jiraWorkItemHierarchy: {
+          edges: [
+            { node: { __typename: "JiraWorkItem", id: "10001", title: "Payment gateway certification", status: { name: "Blocked" } } },
+          ],
+          pageInfo: { hasNextPage: false, endCursor: null },
+        },
+      },
+    };
+    const normalized = normalizeCuratedConnection(raw, "jiraWorkItemHierarchy", "ari:cloud:jira:site-1:issue/412", "related work item");
+    expect(normalized.nodes).toHaveLength(1);
+    expect(normalized.nodes[0]).toMatchObject({ id: "10001", type: "JiraWorkItem", label: "Payment gateway certification" });
+    expect(normalized.edges).toEqual([{ source: "ari:cloud:jira:site-1:issue/412", target: "10001", relationship: "related work item" }]);
+    expect(normalized.hasNextPage).toBe(false);
+  });
+
+  it("ignores an empty or differently-shaped curated connection instead of throwing", () => {
+    expect(normalizeCuratedConnection({}, "jiraWorkItemGoals", "root", "linked goal").nodes).toHaveLength(0);
+    // A customQuery-shaped payload has no top-level "jiraWorkItemGoals" field, so it normalizes to empty too.
+    const cypherShaped = { data: { customQuery: { edges: [] } } };
+    expect(normalizeCuratedConnection(cypherShaped, "jiraWorkItemGoals", "root", "linked goal").nodes).toHaveLength(0);
   });
 
   it("maps upstream statuses to explicit error codes", () => {

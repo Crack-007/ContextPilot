@@ -16,10 +16,20 @@ import {
 } from "./services/storage";
 import type { Investigation } from "../types";
 
-type AccountContext = { accountId?: string; siteUrl?: string; [key: string]: unknown };
+type AccountContext = { accountId?: string; siteUrl?: string; cloudId?: string; [key: string]: unknown };
 
 function accountIdOf(context: AccountContext): string | undefined {
   return typeof context.accountId === "string" && context.accountId ? context.accountId : undefined;
+}
+
+/**
+ * Forge supplies `context.cloudId` on every Jira/Confluence resolver
+ * invocation. Teamwork Graph needs it to build site-scoped ARIs
+ * (ari:cloud:jira:{cloudId}:issue/{id}) — the graph is reported unavailable,
+ * never queried with a guessed or missing site, when it's absent.
+ */
+function cloudIdOf(context: AccountContext): string | undefined {
+  return typeof context.cloudId === "string" && context.cloudId ? context.cloudId : undefined;
 }
 
 function requireAccountId(context: AccountContext): string {
@@ -64,7 +74,7 @@ resolver.define<{ siteUrl?: unknown }>("getWorkspaceContext", async ({ payload, 
   const ctx = context as AccountContext;
   try {
     const siteUrl = typeof payload?.siteUrl === "string" && payload.siteUrl ? validateAtlassianUrl(payload.siteUrl) : undefined;
-    return { ok: true, data: await buildWorkspaceContext({ siteUrl, accountId: accountIdOf(ctx) }) };
+    return { ok: true, data: await buildWorkspaceContext({ siteUrl, accountId: accountIdOf(ctx), cloudId: cloudIdOf(ctx) }) };
   } catch (error) {
     return publicError(error);
   }

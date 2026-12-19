@@ -6,6 +6,15 @@ app:
   id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
   runtime:
     name: nodejs22.x
+  # Required because the manifest declares a rovo:mcp module below. Helps users
+  # and AI agents discover ContextPilot's tools without loading them up front.
+  rovo:
+    tag: ctxplt
+    description: Evidence-backed Jira, Confluence and Teamwork Graph context on why work is blocked.
+    keywords:
+      - investigation
+      - blockers
+      - dependencies
 
 modules:
   jira:globalPage:
@@ -149,11 +158,25 @@ modules:
         - lookup-graph-relationship
         - propose-jira-update
 
+  # Exposes the same four actions as MCP tools, so custom agents in Rovo
+  # Studio and third-party MCP-compatible AI clients can call them directly —
+  # no new backend code, the actions and their confirmation gate are shared
+  # with the rovo:agent module above. External exposure to non-Atlassian
+  # clients is off by default and must be turned on per-site by an admin.
+  rovo:mcp:
+    - key: contextpilot-mcp
+      name: ContextPilot MCP
+      tools:
+        - investigate-project
+        - get-issue-context
+        - lookup-graph-relationship
+        - propose-jira-update
+
 resources:
   - key: main
     path: dist
   - key: agentPrompt
-    path: prompts/contextpilot-agent.md
+    path: prompts
 
 permissions:
   scopes:

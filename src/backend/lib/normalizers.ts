@@ -229,6 +229,50 @@ export function normalizeTeamworkGraphResponse(raw: unknown): NormalizedGraphPag
   };
 }
 
+/**
+ * Normalizes a curated Teamwork Graph query response: `data[field].edges[].node`,
+ * a plain Relay connection whose node is a typed union selected by `__typename`.
+ * This is a different shape to the customQuery/cypherQuery columns response
+ * handled by normalizeTeamworkGraphResponse above — curated queries return no
+ * pre-built relationship edges, so one synthetic edge is created from `rootId`
+ * to each node, labelled with `relationship`.
+ */
+export function normalizeCuratedConnection(
+  raw: unknown,
+  field: string,
+  rootId: string,
+  relationship: string,
+): NormalizedGraphPage {
+  const input = record(raw);
+  const data = record(input.data);
+  const connection = record(data[field]);
+  const edges = Array.isArray(connection.edges) ? connection.edges : [];
+  const nodes = new Map<string, NormalizedGraphNode>();
+  const graphEdges: NormalizedGraphEdge[] = [];
+
+  edges.forEach((edge) => {
+    const node = record(record(edge).node);
+    const id = text(node.id);
+    if (!id) return;
+    const type = text(node.__typename) ?? "Unknown";
+    const label = text(node.title) ?? text(node.name) ?? text(node.displayName) ?? text(node.summary) ?? id;
+    nodes.set(id, { id, type, label, data: node });
+    graphEdges.push({ source: rootId, target: id, relationship });
+  });
+
+  const pageInfo = record(connection.pageInfo);
+  const errorsRaw = Array.isArray(input.errors) ? input.errors : [];
+  const warnings = errorsRaw.map((error) => text(record(error).message) ?? "Teamwork Graph returned a partial error.");
+
+  return {
+    nodes: [...nodes.values()],
+    edges: graphEdges,
+    cursor: text(pageInfo.endCursor),
+    hasNextPage: pageInfo.hasNextPage === true,
+    warnings,
+  };
+}
+
 export function mergeGraphPages(pages: NormalizedGraphPage[]): NormalizedGraphPage {
   const nodes = new Map<string, NormalizedGraphNode>();
   const edges = new Map<string, NormalizedGraphEdge>();

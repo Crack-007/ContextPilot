@@ -45,7 +45,7 @@ function emptyPayload(warnings: string[], status: LiveWorkspacePayload["status"]
   };
 }
 
-export async function buildWorkspaceContext(options: { siteUrl?: string; accountId?: string; maxProjects?: number } = {}): Promise<LiveWorkspacePayload> {
+export async function buildWorkspaceContext(options: { siteUrl?: string; accountId?: string; maxProjects?: number; cloudId?: string } = {}): Promise<LiveWorkspacePayload> {
   const warnings: string[] = [];
   const status: LiveWorkspacePayload["status"] = { jira: "error", confluence: "error", teamworkGraph: "error" };
   const retrievedAt = new Date().toISOString();
@@ -149,7 +149,9 @@ export async function buildWorkspaceContext(options: { siteUrl?: string; account
 
   // ---- Teamwork Graph (Preview): best effort, fully reported ----
   let graph: LiveGraph | null = null;
-  const graphResults = await Promise.allSettled(blocked.slice(0, GRAPH_ISSUE_LIMIT).map((issue) => fetchIssueContextGraph(issue.id)));
+  const graphResults = await Promise.allSettled(
+    blocked.slice(0, GRAPH_ISSUE_LIMIT).map((issue) => fetchIssueContextGraph(issue.id, options.cloudId)),
+  );
   const graphErrors: string[] = [];
   graphResults.forEach((result) => {
     if (result.status !== "fulfilled") {

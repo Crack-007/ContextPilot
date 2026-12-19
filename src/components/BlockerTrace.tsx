@@ -276,7 +276,7 @@ export default function BlockerTrace() {
         </div>
 
         <div className="min-w-0 p-3">
-          <div key={issue.id} className="flex flex-col md:flex-row md:items-stretch">
+          <div key={issue.id} className="flex flex-col md:flex-row md:items-stretch md:overflow-x-auto md:pb-1">
             {stages.map((stage, index) => (
               <Fragment key={stage.key}>
                 {index > 0 && (
