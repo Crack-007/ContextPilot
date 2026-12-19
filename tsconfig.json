@@ -9,10 +9,14 @@
 
     /* Bundler mode */
     "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "noEmit": true,
+    /* Vite's own build ignores this and `tsc --noEmit` always overrides it
+     * on the command line, but Forge's own backend bundler (ts-loader) reads
+     * this file directly and needs an actual emit, or it fails with
+     * "TypeScript emitted no output" for every backend function. */
+    "noEmit": false,
+    "outDir": "ts-out",
     "jsx": "react-jsx",
 
     /* Path mapping */

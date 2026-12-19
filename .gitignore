@@ -1,5 +1,6 @@
 node_modules/
 dist/
+ts-out/
 .env
 .env.*
 !.env.example
