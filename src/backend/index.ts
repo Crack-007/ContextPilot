@@ -165,12 +165,19 @@ resolver.define("getIntegrationHealth", async ({ context }) => {
   ]);
   return {
     ok: true,
-    checkedAt: new Date().toISOString(),
-    integrations: {
-      jira: { available: jira.ok, detail: jira.detail, mode: "as user" },
-      confluence: { available: confluence.ok, detail: confluence.detail, mode: "as user" },
-      teamworkGraph: { available: graph.ok, detail: graph.detail, mode: "as user · preview" },
-      forgeStorage: { available: storage.ok, detail: storage.detail, mode: "account-scoped" },
+    // Nested under `data`, matching every other resolver's contract.
+    // liveClient.ts's fetchIntegrationHealth() reads result.data and treats a
+    // missing `data` as a failed call — returning the payload flat here meant
+    // this call failed with a generic "did not return a result" error on
+    // every single invocation, regardless of what the probes actually found.
+    data: {
+      checkedAt: new Date().toISOString(),
+      integrations: {
+        jira: { available: jira.ok, detail: jira.detail, mode: "as user" },
+        confluence: { available: confluence.ok, detail: confluence.detail, mode: "as user" },
+        teamworkGraph: { available: graph.ok, detail: graph.detail, mode: "as user · preview" },
+        forgeStorage: { available: storage.ok, detail: storage.detail, mode: "account-scoped" },
+      },
     },
   };
 });
